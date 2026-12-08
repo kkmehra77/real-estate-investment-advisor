@@ -1,0 +1,6 @@
+.venv/
+.idea/
+__pycache__/
+mlartifacts/
+data/india_housing_prices.csv
+data/cleaned_housing.csv
