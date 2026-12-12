@@ -11,7 +11,6 @@ st.set_page_config(page_title="Real Estate Investment Advisor", page_icon="🏠"
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-# ================= Data aur Models load karna =================
 @st.cache_data
 def load_data():
     return pd.read_csv(os.path.join(BASE_DIR, "data", "app_data.csv"))
@@ -29,7 +28,6 @@ def load_results():
             pd.read_csv(os.path.join(folder, "regression_results.csv")))
 
 
-# ================= Helper functions =================
 def make_input(col, container):
     """Column ke type ke hisaab se khud widget bana deta hai."""
     series = df[col]
@@ -70,7 +68,6 @@ tab1, tab2, tab3, tab4 = st.tabs(
     ["🔮 Prediction", "🔎 Property Search", "📊 Market Insights", "🧠 Model Info"])
 
 
-# ================= TAB 1: Prediction =================
 with tab1:
     st.subheader("Property ki details bharo")
 
@@ -85,7 +82,6 @@ with tab1:
     for i, f in enumerate(other):
         inputs[f] = make_input(f, cols[i % 3])
 
-    # Age khud nikal lete hain
     if "Age_of_Property" in features:
         inputs["Age_of_Property"] = 2026 - inputs["Year_Built"]
 
@@ -117,7 +113,6 @@ with tab1:
             st.caption(f"≈ ₹ {future / 100:,.2f} Crore  |  Implied saalana growth: {growth * 100:.1f}%")
 
 
-# ================= TAB 2: Property Search =================
 with tab2:
     st.subheader("Properties filter karo")
 
@@ -150,7 +145,6 @@ with tab2:
     st.dataframe(result[show_cols].head(200), use_container_width=True)
 
 
-# ================= TAB 3: Market Insights =================
 with tab3:
     st.subheader("Location-wise Heatmap")
     pivot = df.pivot_table(index="City", columns="BHK", values="Price_per_SqFt", aggfunc="mean")
@@ -168,7 +162,6 @@ with tab3:
     st.bar_chart(df.groupby("City")["Price_in_Lakhs"].mean().sort_values())
 
 
-# ================= TAB 4: Model Info =================
 with tab4:
     cls_res, reg_res = load_results()
 

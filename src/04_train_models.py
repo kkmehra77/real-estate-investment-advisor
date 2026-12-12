@@ -26,11 +26,8 @@ from xgboost import XGBClassifier, XGBRegressor
 
 warnings.filterwarnings("ignore")
 
-# ================= Setup =================
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Data bahut bada hai, isliye 50,000 rows se train karenge (tez chalega).
-# Poora data chahiye toh None likh do (par time zyada lagega).
 SAMPLE_SIZE = 50000
 
 MODEL_DIR = os.path.join(BASE_DIR, "models")
@@ -40,7 +37,6 @@ DB_PATH = os.path.join(BASE_DIR, "mlflow.db").replace("\\", "/")
 for folder in [MODEL_DIR, RESULT_DIR, ART_DIR]:
     os.makedirs(folder, exist_ok=True)
 
-# MLflow ka data is project folder mein hi save hoga
 mlflow.set_tracking_uri(f"sqlite:///{DB_PATH}")
 
 def use_experiment(name):
@@ -48,40 +44,33 @@ def use_experiment(name):
         mlflow.create_experiment(name, artifact_location=Path(ART_DIR).as_uri())
     mlflow.set_experiment(name)
 
-# ================= Data load =================
 df = pd.read_csv(os.path.join(BASE_DIR, "data", "cleaned_housing.csv"))
 if SAMPLE_SIZE and len(df) > SAMPLE_SIZE:
     df = df.sample(SAMPLE_SIZE, random_state=42)
 print("Data shape:", df.shape)
 
-# ================= Features (X) aur Target (y) =================
 drop_always = ["ID", "Locality", "Amenities", "Growth_Rate"]
 
-# Classification: Price_per_SqFt hataya (label ka rule isi se bana hai)
 Xc = df.drop(columns=drop_always + ["Price_per_SqFt", "Future_Price_5Y", "Good_Investment"])
 yc = df["Good_Investment"]
 
-# Regression: current price ab input mein hai, forecast ke liye zaroori
 Xr = df.drop(columns=drop_always + ["Price_per_SqFt",
                                     "Good_Investment", "Future_Price_5Y"])
 yr = df["Future_Price_5Y"]
 
-# Train / Test split (80% / 20%)
 Xc_train, Xc_test, yc_train, yc_test = train_test_split(
     Xc, yc, test_size=0.2, random_state=42, stratify=yc)
 Xr_train, Xr_test, yr_train, yr_test = train_test_split(
     Xr, yr, test_size=0.2, random_state=42)
 
-# ================= Preprocessing (scaling + encoding) =================
 def make_preprocessor(X):
-    cat_cols = X.select_dtypes(include="object").columns.tolist()    # text columns
-    num_cols = X.select_dtypes(exclude="object").columns.tolist()    # number columns
+    cat_cols = X.select_dtypes(include="object").columns.tolist()
+    num_cols = X.select_dtypes(exclude="object").columns.tolist()
     return ColumnTransformer([
-        ("num", StandardScaler(), num_cols),                          # scaling
-        ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),    # encoding
+        ("num", StandardScaler(), num_cols),
+        ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
     ])
 
-# ================= CLASSIFICATION (5 models) =================
 classifiers = {
     "LogisticRegression": LogisticRegression(max_iter=1000),
     "DecisionTree": DecisionTreeClassifier(max_depth=10, random_state=42),
@@ -112,7 +101,6 @@ for name, model in classifiers.items():
             "roc_auc": roc_auc_score(yc_test, proba),
         }
 
-        # MLflow mein save: params, metrics, confusion matrix, model
         mlflow.log_param("model_name", name)
         mlflow.log_params(model.get_params())
         mlflow.log_metrics(m)
@@ -145,7 +133,6 @@ try:
 except Exception as e:
     print("Registry warning:", e)
 
-# ================= REGRESSION (5 models) =================
 regressors = {
     "LinearRegression": LinearRegression(),
     "DecisionTree": DecisionTreeRegressor(max_depth=10, random_state=42),
